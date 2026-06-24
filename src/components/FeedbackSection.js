@@ -58,7 +58,6 @@ export const FeedbackSection = ({ feedbacks = [] }) => {
 
   return (
     <View style={styles.container}>
-      {/* Rating Filter Chips */}
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -86,7 +85,6 @@ export const FeedbackSection = ({ feedbacks = [] }) => {
         ))}
       </ScrollView>
 
-      {/* Feedbacks List */}
       {filteredFeedbacks.length === 0 ? (
         <View style={styles.emptyFilterContainer}>
           <Text style={styles.emptyFilterText}>
@@ -108,21 +106,22 @@ export const FeedbackSection = ({ feedbacks = [] }) => {
 
 const styles = StyleSheet.create({
   container: {
-    paddingHorizontal: 16,
-    paddingVertical: 16,
+    paddingTop: 4,
   },
   filterContainer: {
-    marginBottom: 16,
+    marginBottom: 18,
   },
   filterContent: {
-    paddingRight: 16,
+    paddingRight: 48,
   },
   filterChip: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 20,
+    minHeight: 38,
+    justifyContent: 'center',
+    paddingHorizontal: 15,
+    paddingVertical: 8,
+    borderRadius: 19,
     backgroundColor: COLORS.gray100,
-    marginRight: 8,
+    marginRight: 10,
     borderWidth: 1,
     borderColor: 'transparent',
   },
@@ -131,28 +130,28 @@ const styles = StyleSheet.create({
     borderColor: COLORS.primary,
   },
   filterChipText: {
-    fontSize: 12,
-    fontWeight: '500',
+    fontSize: 13,
+    lineHeight: 16,
+    fontWeight: '700',
     color: COLORS.gray700,
   },
   filterChipTextActive: {
     color: COLORS.white,
   },
   feedbackItem: {
-    paddingVertical: 12,
+    paddingVertical: 14,
   },
   feedbackRating: {
-    marginBottom: 6,
+    marginBottom: 8,
   },
   feedbackComment: {
-    fontSize: 13,
+    fontSize: 14,
     color: COLORS.gray700,
-    lineHeight: 18,
+    lineHeight: 20,
   },
   separator: {
     height: 1,
     backgroundColor: COLORS.gray200,
-    marginVertical: 12,
   },
   emptyContainer: {
     paddingHorizontal: 16,

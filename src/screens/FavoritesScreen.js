@@ -1,18 +1,144 @@
-import React, { useContext, useMemo, useState } from 'react';
+import React, { useContext, useEffect, useMemo, useState } from 'react';
 import {
-  View,
-  Text,
-  StyleSheet,
-  FlatList,
   ActivityIndicator,
-  TouchableOpacity,
   Alert,
+  Dimensions,
+  FlatList,
+  Image,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FontAwesome } from '@expo/vector-icons';
 import { COLORS } from '../constants/colors';
 import { FavoriteContext } from '../context/FavoriteContext';
-import { HandbagCard } from '../components/HandbagCard';
+import { normalizeImageUrl } from '../utils/productMedia';
+
+const { width } = Dimensions.get('window');
+const cardWidth = (width - 48) / 2;
+
+const formatPercentOff = (percent) => {
+  if (!percent) return null;
+  return `${Math.round(Number(percent) * 100)}% OFF`;
+};
+
+const getGenderDisplay = (handbag) => {
+  const isWomen = handbag.gender === true || handbag.gender === 1;
+  return {
+    icon: isWomen ? 'venus' : 'mars',
+    label: isWomen ? 'Women' : 'Men',
+  };
+};
+
+function FavoriteProductCard({
+  handbag,
+  selected,
+  selectMode,
+  onPress,
+  onSelect,
+  onRemovePress,
+}) {
+  const imageUrl = useMemo(() => normalizeImageUrl(handbag), [handbag]);
+  const [imageFailed, setImageFailed] = useState(false);
+  const percentOffText = formatPercentOff(handbag.percentOff);
+  const genderInfo = getGenderDisplay(handbag);
+
+  useEffect(() => {
+    setImageFailed(false);
+  }, [imageUrl]);
+
+  const handleSelectPress = (event) => {
+    event.stopPropagation?.();
+    onSelect();
+  };
+
+  const handleRemovePress = (event) => {
+    event.stopPropagation?.();
+    onRemovePress();
+  };
+
+  return (
+    <TouchableOpacity
+      style={[styles.productCard, selected && styles.productCardSelected]}
+      onPress={onPress}
+      activeOpacity={0.82}
+    >
+      <View style={styles.imageContainer}>
+        {imageUrl && !imageFailed ? (
+          <Image
+            source={{ uri: imageUrl }}
+            style={styles.productImage}
+            resizeMode="cover"
+            onError={() => setImageFailed(true)}
+          />
+        ) : (
+          <View style={styles.imageFallback}>
+            <FontAwesome name="image" size={30} color={COLORS.gray500} />
+            <Text style={styles.imageFallbackText}>No image</Text>
+          </View>
+        )}
+
+        {selectMode && (
+          <TouchableOpacity
+            style={[
+              styles.checkboxButton,
+              selected && styles.checkboxButtonSelected,
+            ]}
+            onPress={handleSelectPress}
+            activeOpacity={0.85}
+          >
+            <FontAwesome
+              name={selected ? 'check' : 'circle-o'}
+              size={selected ? 15 : 18}
+              color={selected ? COLORS.white : COLORS.primary}
+            />
+          </TouchableOpacity>
+        )}
+
+        {percentOffText && (
+          <View
+            style={[
+              styles.saleBadge,
+              selectMode && styles.saleBadgeWithCheckbox,
+            ]}
+          >
+            <Text style={styles.saleBadgeText}>{percentOffText}</Text>
+          </View>
+        )}
+
+        {!selectMode && (
+          <TouchableOpacity
+            style={styles.favoriteButton}
+            onPress={handleRemovePress}
+            activeOpacity={0.85}
+          >
+            <FontAwesome name="heart" size={18} color={COLORS.red} />
+          </TouchableOpacity>
+        )}
+      </View>
+
+      <View style={styles.productInfo}>
+        <Text style={styles.productName} numberOfLines={2}>
+          {handbag.handbagName}
+        </Text>
+        <Text style={styles.productBrand} numberOfLines={1}>
+          {handbag.brand}
+        </Text>
+
+        <View style={styles.genderRow}>
+          <FontAwesome name={genderInfo.icon} size={12} color={COLORS.gray500} />
+          <Text style={styles.genderText}>{genderInfo.label}</Text>
+        </View>
+
+        <Text style={styles.productPrice}>
+          ${Number(handbag.cost).toFixed(2)}
+        </Text>
+      </View>
+    </TouchableOpacity>
+  );
+}
 
 export default function FavoritesScreen({ navigation }) {
   const insets = useSafeAreaInsets();
@@ -22,7 +148,6 @@ export default function FavoritesScreen({ navigation }) {
     removeFromFavorite,
     removeManyFavorites,
     clearAllFavorites,
-    checkIsFavorite,
   } = useContext(FavoriteContext);
 
   const [selectMode, setSelectMode] = useState(false);
@@ -33,6 +158,8 @@ export default function FavoritesScreen({ navigation }) {
   }, [favorites]);
 
   const selectedCount = selectedIds.length;
+  const allSelected =
+    sortedFavorites.length > 0 && selectedCount === sortedFavorites.length;
 
   const resetSelection = () => {
     setSelectedIds([]);
@@ -49,6 +176,15 @@ export default function FavoritesScreen({ navigation }) {
     });
   };
 
+  const toggleSelectAll = () => {
+    if (allSelected) {
+      setSelectedIds([]);
+      return;
+    }
+
+    setSelectedIds(sortedFavorites.map((item) => item.id));
+  };
+
   const handleCardPress = (item) => {
     if (selectMode) {
       toggleSelected(item.id);
@@ -61,10 +197,23 @@ export default function FavoritesScreen({ navigation }) {
     });
   };
 
-  const handleRemoveOne = (handbagId) => {
-    removeFromFavorite(handbagId);
-    setSelectedIds((currentIds) =>
-      currentIds.filter((selectedId) => selectedId !== handbagId)
+  const confirmRemoveOne = (handbagId) => {
+    Alert.alert(
+      'Remove from Favorites?',
+      'Do you want to remove this handbag from your favorites?',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Remove',
+          style: 'destructive',
+          onPress: async () => {
+            await removeFromFavorite(handbagId);
+            setSelectedIds((currentIds) =>
+              currentIds.filter((selectedId) => selectedId !== handbagId)
+            );
+          },
+        },
+      ]
     );
   };
 
@@ -93,12 +242,12 @@ export default function FavoritesScreen({ navigation }) {
     }
 
     Alert.alert(
-      'Delete selected favorites?',
-      `${selectedCount} handbag${selectedCount > 1 ? 's' : ''} will be removed from favorites.`,
+      'Remove Favorites?',
+      `Are you sure you want to remove ${selectedCount} selected handbag${selectedCount > 1 ? 's' : ''} from your favorites?`,
       [
         { text: 'Cancel', style: 'cancel' },
         {
-          text: 'Delete',
+          text: 'Remove',
           style: 'destructive',
           onPress: async () => {
             await removeManyFavorites(selectedIds);
@@ -113,31 +262,14 @@ export default function FavoritesScreen({ navigation }) {
     const isSelected = selectedIds.includes(item.id);
 
     return (
-      <View style={styles.cardWrapper}>
-        <HandbagCard
-          handbag={item}
-          onPress={() => handleCardPress(item)}
-          isFavorite={checkIsFavorite(item.id)}
-          onToggleFavorite={handleRemoveOne}
-        />
-
-        {selectMode && (
-          <TouchableOpacity
-            style={[
-              styles.checkboxButton,
-              isSelected && styles.checkboxButtonSelected,
-            ]}
-            onPress={() => toggleSelected(item.id)}
-            activeOpacity={0.8}
-          >
-            <FontAwesome
-              name={isSelected ? 'check-square' : 'square-o'}
-              size={22}
-              color={isSelected ? COLORS.white : COLORS.primary}
-            />
-          </TouchableOpacity>
-        )}
-      </View>
+      <FavoriteProductCard
+        handbag={item}
+        selected={isSelected}
+        selectMode={selectMode}
+        onPress={() => handleCardPress(item)}
+        onSelect={() => toggleSelected(item.id)}
+        onRemovePress={() => confirmRemoveOne(item.id)}
+      />
     );
   };
 
@@ -163,7 +295,7 @@ export default function FavoritesScreen({ navigation }) {
         <TouchableOpacity
           style={styles.browseButton}
           onPress={() => navigation.navigate('Home')}
-          activeOpacity={0.8}
+          activeOpacity={0.85}
         >
           <Text style={styles.browseButtonText}>Browse Handbags</Text>
         </TouchableOpacity>
@@ -173,8 +305,8 @@ export default function FavoritesScreen({ navigation }) {
 
   return (
     <View style={styles.container}>
-      <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
-        <View>
+      <View style={[styles.header, { paddingTop: insets.top + 10 }]}>
+        <View style={styles.headerTextBlock}>
           <Text style={styles.title}>Favorites</Text>
           <Text style={styles.subtitle}>
             {favorites.length} saved handbag{favorites.length > 1 ? 's' : ''}
@@ -184,36 +316,46 @@ export default function FavoritesScreen({ navigation }) {
         {!selectMode ? (
           <View style={styles.headerActions}>
             <TouchableOpacity
-              style={styles.secondaryButton}
+              style={styles.headerButton}
               onPress={() => setSelectMode(true)}
-              activeOpacity={0.8}
+              activeOpacity={0.85}
             >
-              <Text style={styles.secondaryButtonText}>Select</Text>
+              <Text style={styles.headerButtonText}>Select</Text>
             </TouchableOpacity>
             <TouchableOpacity
               style={styles.clearButton}
               onPress={confirmClearAll}
-              activeOpacity={0.8}
+              activeOpacity={0.85}
             >
               <Text style={styles.clearButtonText}>Clear All</Text>
             </TouchableOpacity>
           </View>
         ) : (
           <TouchableOpacity
-            style={styles.secondaryButton}
+            style={styles.headerButton}
             onPress={resetSelection}
-            activeOpacity={0.8}
+            activeOpacity={0.85}
           >
-            <Text style={styles.secondaryButtonText}>Cancel</Text>
+            <Text style={styles.headerButtonText}>Cancel</Text>
           </TouchableOpacity>
         )}
       </View>
 
       {selectMode && (
-        <View style={styles.selectionBar}>
-          <Text style={styles.selectionText}>
-            {selectedCount} selected
-          </Text>
+        <View style={styles.selectionToolbar}>
+          <View style={styles.selectionLeft}>
+            <Text style={styles.selectionText}>{selectedCount} selected</Text>
+            <TouchableOpacity
+              style={styles.selectAllButton}
+              onPress={toggleSelectAll}
+              activeOpacity={0.85}
+            >
+              <Text style={styles.selectAllText}>
+                {allSelected ? 'Unselect All' : 'Select All'}
+              </Text>
+            </TouchableOpacity>
+          </View>
+
           <TouchableOpacity
             style={[
               styles.deleteSelectedButton,
@@ -221,10 +363,21 @@ export default function FavoritesScreen({ navigation }) {
             ]}
             onPress={confirmDeleteSelected}
             disabled={selectedCount === 0}
-            activeOpacity={0.8}
+            activeOpacity={0.85}
           >
-            <FontAwesome name="trash" size={14} color={COLORS.white} />
-            <Text style={styles.deleteSelectedText}>Delete Selected</Text>
+            <FontAwesome
+              name="trash"
+              size={13}
+              color={selectedCount === 0 ? COLORS.gray500 : COLORS.white}
+            />
+            <Text
+              style={[
+                styles.deleteSelectedText,
+                selectedCount === 0 && styles.deleteSelectedTextDisabled,
+              ]}
+            >
+              Delete Selected
+            </Text>
           </TouchableOpacity>
         </View>
       )}
@@ -245,7 +398,7 @@ export default function FavoritesScreen({ navigation }) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.white,
+    backgroundColor: '#FAFAFA',
   },
   centerContainer: {
     flex: 1,
@@ -261,106 +414,243 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.gray200,
+  },
+  headerTextBlock: {
+    flex: 1,
+    paddingRight: 10,
   },
   title: {
-    fontSize: 24,
-    fontWeight: '700',
+    fontSize: 25,
+    fontWeight: '900',
     color: COLORS.black,
   },
   subtitle: {
     fontSize: 13,
     color: COLORS.gray500,
-    marginTop: 2,
+    marginTop: 3,
   },
   headerActions: {
     flexDirection: 'row',
     alignItems: 'center',
   },
-  secondaryButton: {
+  headerButton: {
+    minHeight: 36,
+    justifyContent: 'center',
     paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 8,
+    borderRadius: 18,
     backgroundColor: COLORS.gray100,
     marginLeft: 8,
   },
-  secondaryButtonText: {
+  headerButtonText: {
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '800',
     color: COLORS.gray700,
   },
   clearButton: {
+    minHeight: 36,
+    justifyContent: 'center',
     paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 8,
-    backgroundColor: COLORS.red,
+    borderRadius: 18,
+    backgroundColor: '#FFF1F3',
     marginLeft: 8,
   },
   clearButtonText: {
     fontSize: 13,
-    fontWeight: '700',
-    color: COLORS.white,
+    fontWeight: '800',
+    color: COLORS.red,
   },
-  selectionBar: {
+  selectionToolbar: {
     marginHorizontal: 16,
-    marginBottom: 8,
+    marginTop: 12,
+    marginBottom: 4,
     paddingHorizontal: 12,
     paddingVertical: 10,
-    borderRadius: 8,
-    backgroundColor: COLORS.gray100,
+    borderRadius: 16,
+    backgroundColor: COLORS.white,
+    borderWidth: 1,
+    borderColor: COLORS.gray200,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
+  selectionLeft: {
+    flex: 1,
+    paddingRight: 10,
+  },
   selectionText: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: COLORS.gray700,
+    fontSize: 14,
+    fontWeight: '900',
+    color: COLORS.black,
+  },
+  selectAllButton: {
+    marginTop: 4,
+    alignSelf: 'flex-start',
+  },
+  selectAllText: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: COLORS.primary,
   },
   deleteSelectedButton: {
+    minHeight: 36,
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: COLORS.red,
     paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 8,
+    borderRadius: 18,
   },
   deleteSelectedButtonDisabled: {
-    opacity: 0.45,
+    backgroundColor: COLORS.gray100,
   },
   deleteSelectedText: {
     color: COLORS.white,
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '800',
     marginLeft: 6,
+  },
+  deleteSelectedTextDisabled: {
+    color: COLORS.gray500,
   },
   listContent: {
     paddingHorizontal: 16,
-    paddingBottom: 120,
+    paddingTop: 8,
+    paddingBottom: 124,
   },
   columnWrapper: {
     justifyContent: 'space-between',
   },
-  cardWrapper: {
+  productCard: {
+    width: cardWidth,
+    backgroundColor: COLORS.white,
+    borderRadius: 12,
+    overflow: 'hidden',
+    marginVertical: 8,
+    borderWidth: 1.5,
+    borderColor: COLORS.gray200,
+    shadowColor: COLORS.black,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 5,
+    elevation: 2,
+  },
+  productCardSelected: {
+    borderColor: COLORS.primary,
+    backgroundColor: '#FFF9FB',
+  },
+  imageContainer: {
     position: 'relative',
+    width: '100%',
+    height: cardWidth,
+    backgroundColor: COLORS.gray100,
+  },
+  productImage: {
+    width: '100%',
+    height: '100%',
+  },
+  imageFallback: {
+    width: '100%',
+    height: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: COLORS.gray100,
+  },
+  imageFallbackText: {
+    marginTop: 6,
+    fontSize: 12,
+    fontWeight: '700',
+    color: COLORS.gray500,
   },
   checkboxButton: {
     position: 'absolute',
-    top: 16,
+    top: 8,
     left: 8,
-    width: 34,
-    height: 34,
-    borderRadius: 17,
+    zIndex: 3,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
     backgroundColor: COLORS.white,
     alignItems: 'center',
     justifyContent: 'center',
-    elevation: 3,
+    borderWidth: 1.5,
+    borderColor: COLORS.primary,
     shadowColor: COLORS.black,
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.18,
     shadowRadius: 3,
+    elevation: 3,
   },
   checkboxButtonSelected: {
     backgroundColor: COLORS.primary,
+  },
+  saleBadge: {
+    position: 'absolute',
+    top: 8,
+    left: 8,
+    zIndex: 2,
+    backgroundColor: COLORS.red,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 8,
+  },
+  saleBadgeWithCheckbox: {
+    left: 48,
+  },
+  saleBadgeText: {
+    color: COLORS.white,
+    fontSize: 10,
+    fontWeight: '900',
+  },
+  favoriteButton: {
+    position: 'absolute',
+    top: 8,
+    right: 8,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: 'rgba(255, 255, 255, 0.92)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    shadowColor: COLORS.black,
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.16,
+    shadowRadius: 3,
+    elevation: 3,
+  },
+  productInfo: {
+    paddingHorizontal: 10,
+    paddingTop: 9,
+    paddingBottom: 11,
+  },
+  productName: {
+    minHeight: 34,
+    fontSize: 12,
+    lineHeight: 17,
+    fontWeight: '800',
+    color: COLORS.black,
+  },
+  productBrand: {
+    marginTop: 5,
+    fontSize: 11,
+    color: COLORS.gray500,
+    fontWeight: '600',
+  },
+  genderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 7,
+  },
+  genderText: {
+    fontSize: 11,
+    color: COLORS.gray500,
+    marginLeft: 4,
+  },
+  productPrice: {
+    marginTop: 7,
+    fontSize: 15,
+    fontWeight: '900',
+    color: COLORS.primary,
   },
   loadingText: {
     marginTop: 12,
@@ -385,7 +675,7 @@ const styles = StyleSheet.create({
   },
   emptyTitle: {
     fontSize: 18,
-    fontWeight: '700',
+    fontWeight: '800',
     color: COLORS.black,
     marginBottom: 8,
   },
@@ -400,11 +690,11 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.primary,
     paddingHorizontal: 22,
     paddingVertical: 12,
-    borderRadius: 8,
+    borderRadius: 18,
   },
   browseButtonText: {
     color: COLORS.white,
     fontSize: 14,
-    fontWeight: '700',
+    fontWeight: '800',
   },
 });

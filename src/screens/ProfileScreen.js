@@ -1,21 +1,29 @@
 import React, { useContext } from 'react';
 import {
   Alert,
+  Image,
   ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { FontAwesome, MaterialCommunityIcons } from '@expo/vector-icons';
 import { COLORS } from '../constants/colors';
+import { BRAND } from '../constants/brand';
 import { FavoriteContext } from '../context/FavoriteContext';
 
-export default function ProfileScreen({ navigation }) {
-  const insets = useSafeAreaInsets();
-  const { favorites, clearAllFavorites } = useContext(FavoriteContext);
+const profileLogo = require('../../assets/images/profile-logo.png');
 
+const user = {
+  name: 'Maison Kaori Member',
+  email: 'member@maisonkaori.com',
+  badge: 'Maison Club',
+};
+
+export default function ProfileScreen({ navigation }) {
+  const { favorites, clearAllFavorites } = useContext(FavoriteContext);
   const favoriteCount = favorites.length;
 
   const confirmClearAll = () => {
@@ -25,12 +33,12 @@ export default function ProfileScreen({ navigation }) {
     }
 
     Alert.alert(
-      'Clear all favorites?',
-      'This will remove every handbag from your favorite list.',
+      'Clear favorites?',
+      'This will remove all saved handbags from your favorites.',
       [
         { text: 'Cancel', style: 'cancel' },
         {
-          text: 'Clear All',
+          text: 'Clear',
           style: 'destructive',
           onPress: clearAllFavorites,
         },
@@ -38,194 +46,352 @@ export default function ProfileScreen({ navigation }) {
     );
   };
 
+  const menuItems = [
+    {
+      title: 'My Favorites',
+      subtitle: 'View saved handbags',
+      icon: 'heart',
+      iconSet: 'FontAwesome',
+      onPress: () => navigation.navigate('Favorites'),
+    },
+    {
+      title: BRAND.aiName,
+      subtitle: 'Ask for handbag recommendations',
+      icon: 'robot-happy',
+      iconSet: 'MaterialCommunityIcons',
+      onPress: () => navigation.navigate('AI'),
+    },
+    {
+      title: 'Store Map',
+      subtitle: 'Find nearby boutiques',
+      icon: 'map-marker-radius',
+      iconSet: 'MaterialCommunityIcons',
+      onPress: () => navigation.navigate('Map'),
+    },
+  ];
+
+  const renderIcon = (item, size = 18, color = COLORS.primary) => {
+    if (item.iconSet === 'FontAwesome') {
+      return <FontAwesome name={item.icon} size={size} color={color} />;
+    }
+
+    return (
+      <MaterialCommunityIcons name={item.icon} size={size + 1} color={color} />
+    );
+  };
+
   return (
-    <ScrollView
-      style={styles.container}
-      contentContainerStyle={[
-        styles.contentContainer,
-        { paddingTop: insets.top + 18 },
-      ]}
-      showsVerticalScrollIndicator={false}
-    >
-      <View style={styles.profileHeader}>
-        <View style={styles.avatar}>
-          <Text style={styles.avatarText}>M</Text>
-        </View>
-
-        <Text style={styles.userName}>MMA Student</Text>
-        <Text style={styles.userEmail}>mma.handbag@example.com</Text>
-
-        <View style={styles.favoriteSummary}>
-          <View style={styles.summaryIcon}>
-            <FontAwesome name="heart" size={18} color={COLORS.white} />
-          </View>
-          <View>
-            <Text style={styles.summaryNumber}>{favoriteCount}</Text>
-            <Text style={styles.summaryLabel}>
-              Favorite handbag{favoriteCount === 1 ? '' : 's'}
+    <SafeAreaView style={styles.safeArea} edges={['top']}>
+      <ScrollView
+        style={styles.container}
+        contentContainerStyle={styles.contentContainer}
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={styles.header}>
+          <View style={styles.headerTextBlock}>
+            <Text style={styles.headerTitle}>My Profile</Text>
+            <Text style={styles.headerSubtitle}>
+              Manage your {BRAND.shopName} account
             </Text>
           </View>
         </View>
-      </View>
 
-      <View style={styles.actionsSection}>
-        <TouchableOpacity
-          style={styles.primaryButton}
-          onPress={() => navigation.navigate('Favorites')}
-          activeOpacity={0.85}
-        >
-          <FontAwesome name="heart" size={16} color={COLORS.white} />
-          <Text style={styles.primaryButtonText}>Go to Favorites</Text>
-        </TouchableOpacity>
+        <View style={styles.profileCard}>
+          <View style={styles.avatar}>
+            <Image
+              source={profileLogo}
+              style={styles.avatarImage}
+              resizeMode="cover"
+            />
+          </View>
 
-        <TouchableOpacity
-          style={styles.dangerButton}
-          onPress={confirmClearAll}
-          activeOpacity={0.85}
-        >
-          <FontAwesome name="trash" size={16} color={COLORS.red} />
-          <Text style={styles.dangerButtonText}>Clear All Favorites</Text>
-        </TouchableOpacity>
-      </View>
+          <View style={styles.profileInfo}>
+            <View style={styles.badge}>
+              <Text style={styles.badgeText}>{user.badge}</Text>
+            </View>
+            <Text style={styles.userName}>{user.name}</Text>
+            <Text style={styles.userEmail}>{user.email}</Text>
+          </View>
+        </View>
 
-      <View style={styles.section}>
-        <View style={styles.sectionHeader}>
-          <MaterialCommunityIcons
-            name="shopping-outline"
-            size={22}
-            color={COLORS.primary}
-          />
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Account</Text>
+          <View style={styles.menuCard}>
+            {menuItems.map((item, index) => (
+              <TouchableOpacity
+                key={item.title}
+                style={[
+                  styles.menuItem,
+                  index < menuItems.length - 1 && styles.menuDivider,
+                ]}
+                onPress={item.onPress}
+                activeOpacity={0.85}
+              >
+                <View style={styles.menuIcon}>{renderIcon(item)}</View>
+                <View style={styles.menuTextBlock}>
+                  <Text style={styles.menuTitle}>{item.title}</Text>
+                  <Text style={styles.menuSubtitle}>{item.subtitle}</Text>
+                </View>
+                <FontAwesome
+                  name="angle-right"
+                  size={20}
+                  color={COLORS.gray500}
+                />
+              </TouchableOpacity>
+            ))}
+          </View>
+        </View>
+
+        <View style={styles.section}>
           <Text style={styles.sectionTitle}>About App</Text>
-        </View>
-        <Text style={styles.aboutText}>
-          MMA Handbag App is an Expo React Native assignment app for browsing
-          luxury handbags, saving favorites with AsyncStorage, viewing product
-          detail, chatting with a rule-based handbag assistant, and exploring
-          nearby store placeholders.
-        </Text>
-      </View>
-
-      <View style={styles.section}>
-        <View style={styles.sectionHeader}>
-          <MaterialCommunityIcons
-            name="check-circle-outline"
-            size={22}
-            color={COLORS.success}
-          />
-          <Text style={styles.sectionTitle}>Implemented Features</Text>
+          <View style={styles.aboutCard}>
+            <Text style={styles.aboutTitle}>{BRAND.shopName}</Text>
+            <Text style={styles.aboutText}>
+              A curated luxury handbag shopping app with favorites, product
+              detail, AI recommendations, and boutique discovery.
+            </Text>
+          </View>
         </View>
 
-        <View style={styles.featureRow}>
-          <Text style={styles.featureText}>Bottom Tabs and Root Stack</Text>
+        <View style={styles.section}>
+          <Text style={styles.dangerTitle}>Danger Zone</Text>
+          <TouchableOpacity
+            style={[
+              styles.clearButton,
+              favoriteCount === 0 && styles.clearButtonDisabled,
+            ]}
+            onPress={confirmClearAll}
+            activeOpacity={0.85}
+            disabled={favoriteCount === 0}
+          >
+            <FontAwesome
+              name="trash"
+              size={16}
+              color={favoriteCount === 0 ? COLORS.gray500 : COLORS.red}
+            />
+            <Text
+              style={[
+                styles.clearButtonText,
+                favoriteCount === 0 && styles.clearButtonTextDisabled,
+              ]}
+            >
+              Clear all favorites
+            </Text>
+          </TouchableOpacity>
         </View>
-        <View style={styles.featureRow}>
-          <Text style={styles.featureText}>MockAPI handbag data</Text>
-        </View>
-        <View style={styles.featureRow}>
-          <Text style={styles.featureText}>Persistent favorite list</Text>
-        </View>
-        <View style={styles.featureRow}>
-          <Text style={styles.featureText}>Rule-based AI chatbot</Text>
-        </View>
-      </View>
-    </ScrollView>
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  safeArea: {
+    flex: 1,
+    backgroundColor: '#FAFAFA',
+  },
   container: {
     flex: 1,
-    backgroundColor: COLORS.white,
+    backgroundColor: '#FAFAFA',
   },
   contentContainer: {
-    paddingHorizontal: 16,
-    paddingBottom: 120,
+    paddingHorizontal: 22,
+    paddingBottom: 140,
   },
-  profileHeader: {
+  header: {
+    paddingTop: 10,
+    paddingBottom: 20,
+  },
+  headerTextBlock: {
+    width: '100%',
+  },
+  headerTitle: {
+    fontSize: 32,
+    fontWeight: '900',
+    color: COLORS.black,
+  },
+  headerSubtitle: {
+    marginTop: 5,
+    fontSize: 14,
+    lineHeight: 20,
+    color: COLORS.gray500,
+  },
+  profileCard: {
+    flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 22,
-    borderRadius: 8,
-    backgroundColor: COLORS.gray100,
+    padding: 18,
+    borderRadius: 26,
+    backgroundColor: COLORS.white,
+    borderWidth: 1,
+    borderColor: COLORS.gray200,
+    shadowColor: COLORS.black,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.08,
+    shadowRadius: 8,
+    elevation: 3,
   },
   avatar: {
-    width: 92,
-    height: 92,
-    borderRadius: 46,
-    backgroundColor: COLORS.primary,
+    width: 86,
+    height: 86,
+    borderRadius: 43,
+    backgroundColor: COLORS.white,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 4,
     borderColor: COLORS.white,
-    elevation: 3,
     shadowColor: COLORS.black,
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.16,
-    shadowRadius: 3,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.18,
+    shadowRadius: 5,
+    elevation: 4,
+    overflow: 'hidden',
   },
-  avatarText: {
-    color: COLORS.white,
-    fontSize: 38,
-    fontWeight: '700',
+  avatarImage: {
+    width: '100%',
+    height: '100%',
+  },
+  profileInfo: {
+    flex: 1,
+    marginLeft: 16,
+  },
+  badge: {
+    alignSelf: 'flex-start',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 14,
+    backgroundColor: '#FFF1F3',
+    marginBottom: 8,
+  },
+  badgeText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: COLORS.primary,
   },
   userName: {
-    marginTop: 12,
-    fontSize: 22,
-    fontWeight: '700',
+    fontSize: 19,
+    lineHeight: 24,
+    fontWeight: '900',
     color: COLORS.black,
   },
   userEmail: {
-    marginTop: 4,
+    marginTop: 5,
     fontSize: 13,
     color: COLORS.gray500,
   },
-  favoriteSummary: {
-    marginTop: 18,
+  favoriteSummaryCard: {
+    marginTop: 16,
     flexDirection: 'row',
     alignItems: 'center',
+    padding: 16,
+    borderRadius: 24,
     backgroundColor: COLORS.white,
-    borderRadius: 8,
-    paddingHorizontal: 16,
+    borderWidth: 1,
+    borderColor: COLORS.gray200,
+    shadowColor: COLORS.black,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.07,
+    shadowRadius: 7,
+    elevation: 2,
+  },
+  favoriteSummaryIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: '#FFF1F3',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 14,
+  },
+  favoriteSummaryTextBlock: {
+    flex: 1,
+  },
+  favoriteSummaryTitle: {
+    fontSize: 20,
+    fontWeight: '900',
+    color: COLORS.black,
+  },
+  favoriteSummarySubtitle: {
+    marginTop: 3,
+    fontSize: 13,
+    fontWeight: '600',
+    color: COLORS.gray500,
+  },
+  section: {
+    marginTop: 22,
+  },
+  sectionTitle: {
+    marginBottom: 10,
+    fontSize: 18,
+    fontWeight: '900',
+    color: COLORS.black,
+  },
+  menuCard: {
+    borderRadius: 22,
+    backgroundColor: COLORS.white,
+    borderWidth: 1,
+    borderColor: COLORS.gray200,
+    overflow: 'hidden',
+  },
+  menuItem: {
+    minHeight: 72,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 14,
     paddingVertical: 12,
   },
-  summaryIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: COLORS.primary,
+  menuDivider: {
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.gray200,
+  },
+  menuIcon: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    backgroundColor: '#FFF1F3',
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 12,
   },
-  summaryNumber: {
-    fontSize: 20,
-    fontWeight: '700',
+  menuTextBlock: {
+    flex: 1,
+    paddingRight: 12,
+  },
+  menuTitle: {
+    fontSize: 15,
+    fontWeight: '800',
     color: COLORS.black,
   },
-  summaryLabel: {
+  menuSubtitle: {
+    marginTop: 3,
     fontSize: 12,
     color: COLORS.gray500,
   },
-  actionsSection: {
-    marginTop: 16,
+  aboutCard: {
+    padding: 16,
+    borderRadius: 22,
+    backgroundColor: COLORS.white,
+    borderWidth: 1,
+    borderColor: COLORS.gray200,
   },
-  primaryButton: {
-    height: 48,
-    borderRadius: 8,
-    backgroundColor: COLORS.primary,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
+  aboutTitle: {
+    fontSize: 16,
+    fontWeight: '900',
+    color: COLORS.black,
+    marginBottom: 6,
   },
-  primaryButtonText: {
-    marginLeft: 8,
-    color: COLORS.white,
-    fontSize: 14,
-    fontWeight: '700',
+  aboutText: {
+    fontSize: 13,
+    lineHeight: 20,
+    color: COLORS.gray700,
   },
-  dangerButton: {
-    marginTop: 10,
-    height: 48,
-    borderRadius: 8,
+  dangerTitle: {
+    marginBottom: 10,
+    fontSize: 18,
+    fontWeight: '900',
+    color: COLORS.red,
+  },
+  clearButton: {
+    height: 52,
+    borderRadius: 18,
     backgroundColor: COLORS.white,
     borderWidth: 1,
     borderColor: COLORS.red,
@@ -233,44 +399,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  dangerButtonText: {
+  clearButtonDisabled: {
+    borderColor: COLORS.gray200,
+    backgroundColor: COLORS.gray100,
+  },
+  clearButtonText: {
     marginLeft: 8,
     color: COLORS.red,
     fontSize: 14,
-    fontWeight: '700',
+    fontWeight: '800',
   },
-  section: {
-    marginTop: 16,
-    padding: 14,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: COLORS.gray200,
-    backgroundColor: COLORS.white,
-  },
-  sectionHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 10,
-  },
-  sectionTitle: {
-    marginLeft: 8,
-    fontSize: 16,
-    fontWeight: '700',
-    color: COLORS.black,
-  },
-  aboutText: {
-    fontSize: 13,
-    color: COLORS.gray700,
-    lineHeight: 20,
-  },
-  featureRow: {
-    paddingVertical: 8,
-    borderTopWidth: 1,
-    borderTopColor: COLORS.gray200,
-  },
-  featureText: {
-    fontSize: 13,
-    color: COLORS.gray700,
-    fontWeight: '600',
+  clearButtonTextDisabled: {
+    color: COLORS.gray500,
   },
 });

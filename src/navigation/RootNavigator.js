@@ -103,8 +103,7 @@ export const RootNavigator = () => {
           name="Detail"
           component={DetailScreen}
           options={{
-            title: 'Product Detail',
-            headerBackTitle: 'Back',
+            headerShown: false,
           }}
         />
       </Stack.Navigator>

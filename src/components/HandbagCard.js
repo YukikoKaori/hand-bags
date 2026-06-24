@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   View,
   Text,
@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import { FontAwesome } from '@expo/vector-icons';
 import { COLORS } from '../constants/colors';
+import { normalizeImageUrl } from '../utils/productMedia';
 
 const { width } = Dimensions.get('window');
 const cardWidth = (width - 48) / 2; // 16px padding on each side + 16px gap between cards
@@ -18,7 +19,15 @@ export const HandbagCard = ({
   onPress,
   isFavorite,
   onToggleFavorite,
+  showFavoriteButton = true,
 }) => {
+  const imageUrl = useMemo(() => normalizeImageUrl(handbag), [handbag]);
+  const [imageFailed, setImageFailed] = useState(false);
+
+  useEffect(() => {
+    setImageFailed(false);
+  }, [imageUrl]);
+
   const formatPercentOff = (percent) => {
     if (!percent) return null;
     const percentValue = Math.round(percent * 100);
@@ -38,7 +47,13 @@ export const HandbagCard = ({
 
   const handleFavoritePress = (e) => {
     e.stopPropagation();
+    if (!onToggleFavorite) return;
     onToggleFavorite(handbag.id);
+  };
+
+  const handleImageError = () => {
+    console.log('Handbag image failed:', imageUrl);
+    setImageFailed(true);
   };
 
   return (
@@ -49,11 +64,19 @@ export const HandbagCard = ({
     >
       {/* Image Container */}
       <View style={styles.imageContainer}>
-        <Image
-          source={{ uri: handbag.uri }}
-          style={styles.image}
-          resizeMode="cover"
-        />
+        {imageUrl && !imageFailed ? (
+          <Image
+            source={{ uri: imageUrl }}
+            style={styles.image}
+            resizeMode="cover"
+            onError={handleImageError}
+          />
+        ) : (
+          <View style={styles.imageFallback}>
+            <FontAwesome name="image" size={34} color={COLORS.gray500} />
+            <Text style={styles.imageFallbackText}>No image</Text>
+          </View>
+        )}
 
         {/* Percent Off Badge */}
         {percentOffText && (
@@ -62,18 +85,19 @@ export const HandbagCard = ({
           </View>
         )}
 
-        {/* Favorite Button */}
-        <TouchableOpacity
-          style={styles.favoriteButton}
-          onPress={handleFavoritePress}
-          activeOpacity={0.8}
-        >
-          <FontAwesome
-            name={isFavorite ? 'heart' : 'heart-o'}
-            size={20}
-            color={isFavorite ? COLORS.red : COLORS.white}
-          />
-        </TouchableOpacity>
+        {showFavoriteButton && (
+          <TouchableOpacity
+            style={styles.favoriteButton}
+            onPress={handleFavoritePress}
+            activeOpacity={0.8}
+          >
+            <FontAwesome
+              name={isFavorite ? 'heart' : 'heart-o'}
+              size={20}
+              color={isFavorite ? COLORS.red : COLORS.white}
+            />
+          </TouchableOpacity>
+        )}
       </View>
 
       {/* Info Container */}
@@ -125,6 +149,19 @@ const styles = StyleSheet.create({
   image: {
     width: '100%',
     height: '100%',
+  },
+  imageFallback: {
+    width: '100%',
+    height: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: COLORS.gray100,
+  },
+  imageFallbackText: {
+    marginTop: 6,
+    fontSize: 12,
+    fontWeight: '600',
+    color: COLORS.gray500,
   },
   badgeContainer: {
     position: 'absolute',

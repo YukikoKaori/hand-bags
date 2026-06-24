@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Image,
   StyleSheet,
@@ -8,6 +8,7 @@ import {
 } from 'react-native';
 import { FontAwesome } from '@expo/vector-icons';
 import { COLORS } from '../constants/colors';
+import { normalizeImageUrl } from '../utils/productMedia';
 
 export const AIProductCard = ({
   handbag,
@@ -15,9 +16,16 @@ export const AIProductCard = ({
   onPress,
   onToggleFavorite,
 }) => {
+  const [imageFailed, setImageFailed] = useState(false);
+  const imageUrl = normalizeImageUrl(handbag);
+  const showImage = Boolean(imageUrl) && !imageFailed;
   const percentOff = handbag.percentOff
     ? `${Math.round(Number(handbag.percentOff) * 100)}% OFF`
     : null;
+
+  useEffect(() => {
+    setImageFailed(false);
+  }, [imageUrl]);
 
   const handleFavoritePress = (event) => {
     event.stopPropagation();
@@ -30,11 +38,23 @@ export const AIProductCard = ({
       onPress={onPress}
       activeOpacity={0.82}
     >
-      <Image
-        source={{ uri: handbag.uri }}
-        style={styles.image}
-        resizeMode="cover"
-      />
+      <View style={styles.imageWrapper}>
+        {showImage ? (
+          <Image
+            source={{ uri: imageUrl }}
+            style={styles.image}
+            resizeMode="contain"
+            onError={() => {
+              console.log('AI product image failed:', imageUrl);
+              setImageFailed(true);
+            }}
+          />
+        ) : (
+          <View style={styles.fallbackImage}>
+            <FontAwesome name="image" size={24} color={COLORS.gray500} />
+          </View>
+        )}
+      </View>
 
       <View style={styles.info}>
         <Text style={styles.name} numberOfLines={2}>
@@ -67,54 +87,83 @@ export const AIProductCard = ({
 
 const styles = StyleSheet.create({
   container: {
+    width: '100%',
     flexDirection: 'row',
     backgroundColor: COLORS.white,
-    borderRadius: 8,
+    borderRadius: 16,
     marginTop: 10,
-    overflow: 'hidden',
+    padding: 10,
     borderWidth: 1,
     borderColor: COLORS.gray200,
+    shadowColor: COLORS.black,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 5,
+    elevation: 2,
+  },
+  imageWrapper: {
+    width: 110,
+    height: 110,
+    borderRadius: 14,
+    overflow: 'hidden',
+    backgroundColor: COLORS.gray100,
   },
   image: {
-    width: 82,
-    height: 92,
+    width: '100%',
+    height: '100%',
+    backgroundColor: COLORS.gray100,
+  },
+  fallbackImage: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
     backgroundColor: COLORS.gray100,
   },
   info: {
     flex: 1,
-    paddingHorizontal: 10,
-    paddingVertical: 9,
+    paddingLeft: 12,
+    paddingRight: 4,
+    paddingVertical: 4,
   },
   name: {
-    fontSize: 13,
-    fontWeight: '700',
+    fontSize: 14,
+    fontWeight: '800',
     color: COLORS.black,
-    lineHeight: 17,
+    lineHeight: 19,
   },
   brand: {
     fontSize: 12,
     color: COLORS.gray500,
-    marginTop: 4,
+    marginTop: 5,
   },
   metaRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginTop: 8,
+    flexWrap: 'wrap',
+    marginTop: 9,
   },
   price: {
-    fontSize: 14,
-    fontWeight: '700',
+    fontSize: 16,
+    fontWeight: '900',
     color: COLORS.primary,
     marginRight: 8,
   },
   discount: {
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '800',
     color: COLORS.red,
+    backgroundColor: '#FFF1F3',
+    paddingHorizontal: 7,
+    paddingVertical: 4,
+    borderRadius: 10,
   },
   heartButton: {
-    width: 42,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
     alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: COLORS.gray100,
+    marginLeft: 4,
   },
 });

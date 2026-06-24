@@ -10,9 +10,10 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FontAwesome, MaterialCommunityIcons } from '@expo/vector-icons';
 import { COLORS } from '../constants/colors';
+import { BRAND } from '../constants/brand';
 import { handbagService } from '../services/handbagService';
 import { FavoriteContext } from '../context/FavoriteContext';
 import { AIProductCard } from '../components/AIProductCard';
@@ -31,7 +32,7 @@ const suggestedQuestions = [
 ];
 
 const normalizeText = (text) => {
-  return text
+  return String(text || '')
     .toLowerCase()
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
@@ -39,7 +40,7 @@ const normalizeText = (text) => {
     .trim();
 };
 
-const formatPrice = (cost) => `$${Number(cost).toFixed(2)}`;
+const formatPrice = (cost) => `$${Number(cost || 0).toFixed(2)}`;
 
 const formatPercent = (percent) => `${Math.round(Number(percent || 0) * 100)}%`;
 
@@ -54,7 +55,7 @@ export default function AIScreen({ navigation }) {
       id: 'welcome',
       sender: 'bot',
       text:
-        'Hi, mình là Handbag AI. Bạn có thể hỏi: túi nào rẻ nhất, túi của Fendi, gợi ý túi cho nữ, hoặc túi giảm giá cao nhất.',
+        'Hi, mình là Maison Kaori AI. Bạn có thể hỏi: túi nào rẻ nhất, túi của Fendi, gợi ý túi cho nữ, túi màu đỏ hoặc túi giảm giá cao nhất.',
       products: [],
     },
   ]);
@@ -115,7 +116,7 @@ export default function AIScreen({ navigation }) {
   };
 
   const isRedColor = (color) => {
-    const normalizedColor = normalizeText(String(color));
+    const normalizedColor = normalizeText(color);
     return (
       normalizedColor.includes('red') ||
       normalizedColor.includes('do') ||
@@ -222,8 +223,8 @@ export default function AIScreen({ navigation }) {
       normalizedQuestion.includes('color red') ||
       normalizedQuestion.includes('red bag')
     ) {
-      const products = sortedByCostDesc.filter((item) =>
-        Array.isArray(item.color) && item.color.some(isRedColor)
+      const products = sortedByCostDesc.filter(
+        (item) => Array.isArray(item.color) && item.color.some(isRedColor)
       );
 
       return {
@@ -263,15 +264,16 @@ export default function AIScreen({ navigation }) {
     const question = inputText.trim();
     if (!question) return;
 
+    const createdAt = Date.now();
     const userMessage = {
-      id: `user-${Date.now()}`,
+      id: `user-${createdAt}`,
       sender: 'user',
       text: question,
       products: [],
     };
     const answer = getBotAnswer(question);
     const botMessage = {
-      id: `bot-${Date.now()}`,
+      id: `bot-${createdAt}`,
       sender: 'bot',
       text: answer.text,
       products: answer.products || [],
@@ -362,7 +364,7 @@ export default function AIScreen({ navigation }) {
     return (
       <View style={styles.centerContainer}>
         <ActivityIndicator size="large" color={COLORS.primary} />
-        <Text style={styles.loadingText}>Loading handbag AI...</Text>
+        <Text style={styles.loadingText}>Loading {BRAND.aiName}...</Text>
       </View>
     );
   }
@@ -389,21 +391,21 @@ export default function AIScreen({ navigation }) {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}
     >
-      <View style={[styles.header, { paddingTop: insets.top + 10 }]}>
-        <View>
-          <Text style={styles.title}>Handbag AI</Text>
-          <Text style={styles.subtitle}>
-            Rule-based chatbot using {handbags.length} handbags
-          </Text>
+      <SafeAreaView style={styles.safeHeader} edges={['top']}>
+        <View style={styles.header}>
+          <View style={styles.headerTextBlock}>
+            <Text style={styles.title}>{BRAND.aiName}</Text>
+            <Text style={styles.subtitle}>{BRAND.aiTagline}</Text>
+          </View>
+          <View style={styles.headerIcon}>
+            <MaterialCommunityIcons
+              name="robot-happy"
+              size={24}
+              color={COLORS.white}
+            />
+          </View>
         </View>
-        <View style={styles.headerIcon}>
-          <MaterialCommunityIcons
-            name="robot-happy"
-            size={24}
-            color={COLORS.white}
-          />
-        </View>
-      </View>
+      </SafeAreaView>
 
       <FlatList
         ref={listRef}
@@ -412,6 +414,7 @@ export default function AIScreen({ navigation }) {
         renderItem={renderMessage}
         contentContainerStyle={styles.messagesContent}
         showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
         onContentSizeChange={scrollToBottom}
       />
 
@@ -421,6 +424,7 @@ export default function AIScreen({ navigation }) {
           keyExtractor={(item) => item}
           horizontal
           showsHorizontalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
           contentContainerStyle={styles.suggestionsContent}
           renderItem={({ item }) => (
             <TouchableOpacity
@@ -434,14 +438,20 @@ export default function AIScreen({ navigation }) {
         />
       </View>
 
-      <View style={[styles.inputContainer, { paddingBottom: insets.bottom + 8 }]}>
+      <View
+        style={[
+          styles.inputContainer,
+          { paddingBottom: insets.bottom + 12 },
+        ]}
+      >
         <TextInput
           style={styles.input}
-          placeholder="Ask about handbags..."
+          placeholder="Ask Maison Kaori..."
           placeholderTextColor={COLORS.gray500}
           value={inputText}
           onChangeText={setInputText}
           onSubmitEditing={handleSend}
+          autoCorrect={false}
           returnKeyType="send"
         />
         <TouchableOpacity
@@ -473,41 +483,50 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 18,
   },
-  header: {
-    paddingHorizontal: 16,
-    paddingBottom: 12,
+  safeHeader: {
+    backgroundColor: COLORS.white,
     borderBottomWidth: 1,
     borderBottomColor: COLORS.gray200,
+  },
+  header: {
+    paddingHorizontal: 22,
+    paddingTop: 10,
+    paddingBottom: 14,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
+  headerTextBlock: {
+    flex: 1,
+    paddingRight: 14,
+  },
   title: {
-    fontSize: 24,
-    fontWeight: '700',
+    fontSize: 25,
+    fontWeight: '900',
     color: COLORS.black,
   },
   subtitle: {
     fontSize: 13,
     color: COLORS.gray500,
-    marginTop: 2,
+    marginTop: 4,
+    lineHeight: 18,
   },
   headerIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: 46,
+    height: 46,
+    borderRadius: 23,
     backgroundColor: COLORS.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },
   messagesContent: {
     paddingHorizontal: 14,
-    paddingTop: 14,
-    paddingBottom: 12,
+    paddingTop: 16,
+    paddingBottom: 170,
   },
   messageRow: {
     flexDirection: 'row',
-    marginBottom: 12,
+    marginBottom: 14,
   },
   botMessageRow: {
     justifyContent: 'flex-start',
@@ -516,9 +535,9 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   botAvatar: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
     backgroundColor: COLORS.primary,
     alignItems: 'center',
     justifyContent: 'center',
@@ -526,16 +545,18 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   messageBubble: {
-    maxWidth: '84%',
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
+    maxWidth: '86%',
+    borderRadius: 18,
+    paddingHorizontal: 13,
+    paddingVertical: 11,
   },
   botBubble: {
     backgroundColor: COLORS.gray100,
+    borderTopLeftRadius: 6,
   },
   userBubble: {
     backgroundColor: COLORS.primary,
+    borderTopRightRadius: 6,
   },
   messageText: {
     fontSize: 14,
@@ -549,7 +570,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   productsContainer: {
-    marginTop: 4,
+    marginTop: 8,
   },
   suggestionsWrapper: {
     borderTopWidth: 1,
@@ -557,45 +578,51 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.white,
   },
   suggestionsContent: {
-    paddingHorizontal: 12,
-    paddingVertical: 9,
+    paddingLeft: 14,
+    paddingRight: 96,
+    paddingVertical: 10,
   },
   suggestionChip: {
+    minHeight: 36,
+    justifyContent: 'center',
     backgroundColor: COLORS.gray100,
     borderRadius: 18,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    marginRight: 8,
+    paddingHorizontal: 13,
+    paddingVertical: 8,
+    marginRight: 9,
+    borderWidth: 1,
+    borderColor: COLORS.gray200,
   },
   suggestionText: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '700',
     color: COLORS.gray700,
   },
   inputContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 12,
-    paddingTop: 8,
+    paddingLeft: 14,
+    paddingRight: 92,
+    paddingTop: 10,
     backgroundColor: COLORS.white,
     borderTopWidth: 1,
     borderTopColor: COLORS.gray200,
   },
   input: {
     flex: 1,
-    minHeight: 42,
-    maxHeight: 90,
+    minHeight: 54,
+    maxHeight: 96,
     backgroundColor: COLORS.gray100,
-    borderRadius: 8,
-    paddingHorizontal: 12,
+    borderRadius: 18,
+    paddingHorizontal: 15,
     fontSize: 14,
     color: COLORS.black,
-    marginRight: 8,
+    marginRight: 10,
   },
   sendButton: {
-    height: 42,
-    borderRadius: 8,
-    paddingHorizontal: 13,
+    height: 54,
+    borderRadius: 18,
+    paddingHorizontal: 14,
     backgroundColor: COLORS.primary,
     flexDirection: 'row',
     alignItems: 'center',
@@ -607,7 +634,7 @@ const styles = StyleSheet.create({
   sendButtonText: {
     color: COLORS.white,
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '800',
     marginLeft: 6,
   },
   loadingText: {
@@ -631,7 +658,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.primary,
     paddingHorizontal: 22,
     paddingVertical: 10,
-    borderRadius: 8,
+    borderRadius: 12,
   },
   retryButtonText: {
     color: COLORS.white,
